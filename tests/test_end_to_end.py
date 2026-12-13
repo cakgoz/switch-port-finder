@@ -38,13 +38,17 @@ def agent(tmp_path_factory):
     data = Path(tempfile.mkdtemp(prefix="spf-snmprec-")) if as_root else tmp_path_factory.mktemp("snmprec")
     write_snmprec(str(data))
     port = free_udp_port()
-    cmd = [RESPONDER, f"--data-dir={data}", f"--agent-udpv4-endpoint=127.0.0.1:{port}"]
+    cache = data / "cache"
+    cache.mkdir()
+    cmd = [RESPONDER, f"--data-dir={data}", f"--cache-dir={cache}", f"--agent-udpv4-endpoint=127.0.0.1:{port}"]
     if as_root:
         os.chmod(data, 0o755)
-        for f in data.iterdir():
+        os.chmod(cache, 0o777)
+        for f in data.glob("*.snmprec"):
             os.chmod(f, 0o644)
         cmd += ["--process-user=nobody", "--process-group=nogroup"]
-    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    log = open(data / "snmpsim.log", "w")  # noqa: SIM115 - closed below
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
     conf = data / "probe"
     conf.mkdir()
     (conf / "snmp.conf").write_text("defVersion 2c\ndefCommunity core-sw1\n")
@@ -61,10 +65,13 @@ def agent(tmp_path_factory):
         time.sleep(0.5)
     else:
         proc.kill()
-        pytest.fail("snmpsim did not start")
+        log.close()
+        tail = (data / "snmpsim.log").read_text()[-2000:]
+        pytest.fail(f"snmpsim did not start:\n{tail}")
     yield port
     proc.terminate()
     proc.wait(10)
+    log.close()
     if as_root:
         shutil.rmtree(data, ignore_errors=True)
 
