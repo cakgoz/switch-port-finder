@@ -114,7 +114,7 @@ real-world reports are welcome.
 
 ```bash
 sudo apt install snmp
-pip install -e . pytest snmpsim ruff
+pip install -e . pytest snmpsim cryptography ruff
 python -m pytest -q
 ```
 

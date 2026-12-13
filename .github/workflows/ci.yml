@@ -21,7 +21,7 @@ jobs:
       - name: Install net-snmp tools
         run: sudo apt-get update && sudo apt-get install -y snmp
       - name: Install
-        run: pip install -e . pytest snmpsim ruff
+        run: pip install -e . pytest snmpsim cryptography ruff
       - name: Lint
         run: ruff check . && ruff format --check .
       - name: Test
