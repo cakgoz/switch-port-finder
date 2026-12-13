@@ -1,0 +1,37 @@
+# switch-port-finder config. Secrets are NOT stored here: each *_env key names an
+# environment variable that holds the value, e.g.
+#   read -s -p "SNMP community: " SNMP_COMMUNITY; echo; export SNMP_COMMUNITY
+
+[snmp]
+version = "2c"                 # "2c" or "3"
+community_env = "SNMP_COMMUNITY"
+timeout = 2                    # seconds per request
+retries = 1
+# For SNMPv3 instead:
+# version = "3"
+# user = "monitor"
+# level = "authPriv"           # noAuthNoPriv, authNoPriv, authPriv
+# auth_protocol = "SHA"        # MD5, SHA, SHA-256, ...
+# auth_password_env = "SNMP_AUTH_PASSWORD"
+# priv_protocol = "AES"        # DES, AES, ...
+# priv_password_env = "SNMP_PRIV_PASSWORD"
+
+# roles: "switch" = read its MAC (forwarding) table and LLDP neighbours,
+#        "arp"    = read its ARP table to turn IP addresses into MACs
+#                   (a core switch, router or firewall that routes the VLANs).
+
+[[device]]
+name = "core-sw1"
+host = "192.0.2.1"
+roles = ["switch", "arp"]
+
+[[device]]
+name = "access-sw2"
+host = "192.0.2.2"
+
+[[device]]
+name = "access-sw3"
+host = "192.0.2.3"
+# Per-device overrides:
+[device.snmp]
+community_env = "SNMP_COMMUNITY_SW3"
